@@ -1,0 +1,120 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSalarySettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.basicSalary is number && data.basicSalary >= 0 && data.basicSalary <= 500000 &&
+        data.otherAllowance is number && data.otherAllowance >= 0 && data.otherAllowance <= 500000 &&
+        data.convRate is number && data.convRate > 0 && data.convRate <= 10000 &&
+        data.otMultiplier is number && data.otMultiplier >= 1 && data.otMultiplier <= 3 &&
+        data.gosiPercent is number && data.gosiPercent >= 0 && data.gosiPercent <= 30 &&
+        data.otherDeduction is number && data.otherDeduction >= 0 && data.otherDeduction <= 500000 &&
+        data.bonus is number && data.bonus >= 0 && data.bonus <= 500000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendanceRecord(data, userId, dateKey) {
+      return data.userId is string && data.userId == userId &&
+        data.dateKey is string && data.dateKey == dateKey &&
+        data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.monthKey is string && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.dateKey.matches('^' + data.monthKey + '-[0-9]{2}$') &&
+        data.day is int && data.day >= 1 && data.day <= 31 &&
+        data.status is string && data.status in ['present', 'absent', 'leave', ''] &&
+        data.otHours is number && data.otHours >= 0 && data.otHours <= 24 &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 160)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && docId == 'settings';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        docId == 'settings' &&
+        incoming().keys().hasAll([
+          'userId', 'basicSalary', 'otherAllowance', 'convRate',
+          'otMultiplier', 'gosiPercent', 'otherDeduction', 'bonus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'basicSalary', 'otherAllowance', 'convRate',
+          'otMultiplier', 'gosiPercent', 'otherDeduction', 'bonus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidSalarySettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidSalarySettings(incoming(), userId) &&
+        docId == 'settings' &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'basicSalary', 'otherAllowance', 'convRate', 'otMultiplier',
+          'gosiPercent', 'otherDeduction', 'bonus', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && docId == 'settings';
+    }
+
+    match /users/{userId}/attendance/{dateKey} {
+      allow get: if isOwner(userId) && isValidId(dateKey);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(dateKey) &&
+        incoming().keys().hasAll([
+          'userId', 'dateKey', 'monthKey', 'day', 'status',
+          'otHours', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'dateKey', 'monthKey', 'day', 'status',
+          'otHours', 'note', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidAttendanceRecord(incoming(), userId, dateKey);
+
+      allow update: if isOwner(userId) &&
+        isValidAttendanceRecord(incoming(), userId, dateKey) &&
+        isValidId(dateKey) &&
+        incoming().userId == existing().userId &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().monthKey == existing().monthKey &&
+        incoming().day == existing().day &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'otHours', 'note', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(dateKey);
+    }
+  }
+}

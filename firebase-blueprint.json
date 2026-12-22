@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "SalarySettings": {
+      "title": "SalarySettings",
+      "description": "User base salary, allowances, exchange rate, and optional Saudi payroll adjustments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "basicSalary": { "type": "number", "description": "Monthly basic salary in SAR." },
+        "otherAllowance": { "type": "number", "description": "Monthly other allowances in SAR." },
+        "convRate": { "type": "number", "description": "Exchange rate (1 SAR in PKR)." },
+        "otMultiplier": { "type": "number", "description": "Overtime rate multiplier (default 1.5x per Saudi Labor Law Art. 107)." },
+        "gosiPercent": { "type": "number", "description": "Optional employee GOSI deduction percentage (0 for expats)." },
+        "otherDeduction": { "type": "number", "description": "Optional fixed monthly deduction in SAR." },
+        "bonus": { "type": "number", "description": "Optional monthly bonus or addition in SAR." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server last-updated timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "basicSalary", "otherAllowance", "convRate", "otMultiplier", "gosiPercent", "otherDeduction", "bonus", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Single day attendance status and overtime hours entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "dateKey": { "type": "string", "description": "ISO date key YYYY-MM-DD." },
+        "monthKey": { "type": "string", "description": "ISO month key YYYY-MM." },
+        "day": { "type": "integer", "description": "Day of month (1-31)." },
+        "status": { "type": "string", "enum": ["present", "absent", "leave", ""], "description": "Attendance status." },
+        "otHours": { "type": "number", "description": "Overtime hours worked (0 to 24)." },
+        "note": { "type": "string", "description": "Optional short note for the day (max 160 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server last-updated timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dateKey", "monthKey", "day", "status", "otHours", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/SalarySettings" },
+      "description": "Stores user salary and converter settings under docId 'settings'."
+    },
+    "/users/{userId}/attendance/{dateKey}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Per-day attendance status and overtime hours keyed by YYYY-MM-DD."
+    }
+  }
+}

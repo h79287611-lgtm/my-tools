@@ -1,0 +1,6 @@
+{
+  "name": "My Tools Pro",
+  "description": "Saudi Labor Law attendance tracker, 16-to-15 overtime cycle payroll calculator, SAR to PKR converter, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

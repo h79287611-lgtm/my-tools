@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>My Tools Pro — Saudi Payroll &amp; Attendance</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-hover: #0d9488;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --primary-soft: rgba(15, 118, 110, 0.10);
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --bg: #f1f5f9;
+      --sidebar-bg: #0f172a;
+      --sidebar-text: #cbd5e1;
+      --card: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --success-text: #065f46;
+      --leave: #2563eb;
+      --leave-bg: #dbeafe;
+      --leave-text: #1e40af;
+      --border: #e2e8f0;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+      --sidebar-w: 256px;
+    }
+    [data-theme="dark"] {
+      --primary: #14b8a6;
+      --primary-hover: #2dd4bf;
+      --primary-dark: #0f766e;
+      --primary-light: rgba(20, 184, 166, 0.22);
+      --primary-soft: rgba(20, 184, 166, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.20);
+      --amber-text: #fcd34d;
+      --bg: #0b1120;
+      --card: #172033;
+      --surface-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.22);
+      --danger-text: #fca5a5;
+      --success: #34d399;
+      --success-bg: rgba(16, 185, 129, 0.22);
+      --success-text: #6ee7b7;
+      --leave: #60a5fa;
+      --leave-bg: rgba(59, 130, 246, 0.22);
+      --leave-text: #93c5fd;
+      --border: #2c3a52;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+      overflow-x: hidden;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Toast */
+    #toastContainer {
+      position: fixed;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 92%;
+      max-width: 390px;
+      pointer-events: none;
+    }
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+      border-left: 4px solid var(--primary);
+    }
+    .toast.success { border-left-color: #10b981; }
+    .toast.error { border-left-color: #ef4444; }
+    .toast.warning { border-left-color: #f59e0b; }
+
+    /* Layout Shell */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 16px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #14b8a6, #0f766e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-text h2 { margin: 0; font-size: 1.04rem; color: #fff; font-weight: 800; }
+    .brand-text span { font-size: 0.72rem; color: #94a3b8; }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .side-btn {
+      background: transparent;
+      border: none;
+      color: var(--sidebar-text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      min-height: 48px;
+    }
+    .side-btn.active {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      color: #fff;
+    }
+    .sidebar-footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 14px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+    .sidebar-footer strong { color: #e2e8f0; }
+
+    .main-wrap {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      gap: 12px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-toggle {
+      display: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    .icon-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    main {
+      padding: 20px;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Month Selector Bar */
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      padding: 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .month-bar select {
+      flex: 1;
+      text-align: center;
+      text-align-last: center;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 800;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .month-arrow {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Hero Card */
+    .hero-card {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 55%, #0f172a 100%);
+      color: #fff;
+      border-radius: 22px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 30px rgba(15, 118, 110, 0.25);
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .hero-label { font-size: 0.8rem; font-weight: 700; color: #99f6e4; letter-spacing: 0.03em; text-transform: uppercase; }
+    .hero-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .hero-amount { font-size: 2.15rem; font-weight: 800; line-height: 1.1; margin: 2px 0; }
+    .hero-amount small { font-size: 1rem; font-weight: 700; color: #99f6e4; margin-left: 4px; }
+    .hero-pkr { font-size: 0.98rem; color: #ccfbf1; font-weight: 600; margin-bottom: 16px; }
+    .hero-cycles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .cycle-chip {
+      background: rgba(255,255,255,0.11);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .cycle-chip .c-lbl { font-size: 0.7rem; color: #99f6e4; font-weight: 700; text-transform: uppercase; }
+    .cycle-chip .c-val { font-size: 0.9rem; font-weight: 800; margin-top: 2px; }
+    .cycle-chip .c-sub { font-size: 0.72rem; color: #e2e8f0; margin-top: 2px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-hdr h3 { margin: 0; font-size: 0.98rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-weight: 800;
+    }
+    [data-theme="dark"] .badge { color: #5eead4; }
+    .badge.amber { background: var(--amber-bg); color: var(--amber-text); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+    .stat-lbl { font-size: 0.74rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+    .stat-val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; line-height: 1.15; }
+    .stat-sub { font-size: 0.74rem; color: var(--muted); font-weight: 600; margin-top: 4px; }
+    .stat-card.present .stat-val { color: var(--success); }
+    .stat-card.absent .stat-val { color: var(--danger); }
+    .stat-card.leave .stat-val { color: var(--leave); }
+    .stat-card.ot .stat-val { color: var(--primary); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    /* Calendar */
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 12px; height: 6px; border-radius: 99px; display: inline-block; }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .day-hdr {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .day-cell {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 3px 8px;
+      cursor: pointer;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 800;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.1s;
+    }
+    .day-cell:active { transform: scale(0.95); }
+    .day-cell.empty { background: transparent; border: none; cursor: default; pointer-events: none; }
+    .day-cell.present { background: var(--success-bg); border-color: #34d399; color: var(--success-text); }
+    .day-cell.absent { background: var(--danger-bg); border-color: #f87171; color: var(--danger-text); }
+    .day-cell.leave { background: var(--leave-bg); border-color: #60a5fa; color: var(--leave-text); }
+    .day-cell.today { box-shadow: inset 0 0 0 2px var(--primary); }
+    .day-cell::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 3px;
+    }
+    .day-cell.cycle-prev::after { background: var(--amber); }
+    .day-cell.cycle-curr::after { background: var(--primary); }
+    .day-cell.empty::after { display: none; }
+    .day-num { line-height: 1.1; }
+    .ot-tag {
+      font-size: 0.63rem;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 5px;
+      padding: 1px 4px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .day-cell.cycle-prev .ot-tag { background: var(--amber); }
+    .status-mini { font-size: 0.6rem; font-weight: 800; opacity: 0.8; }
+
+    /* OT Split Card */
+    .ot-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ot-split-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+    .ot-split-box .lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+    .ot-split-box .val { font-size: 1.18rem; font-weight: 800; margin-top: 2px; color: var(--primary); }
+    .ot-split-box.part-b .val { color: var(--amber-text); }
+
+    /* Forms & Buttons */
+    .form-group { margin-bottom: 13px; }
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.96rem;
+      background: var(--surface-2);
+      color: var(--text);
+      min-height: 46px;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 14px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.88; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { min-height: 40px; padding: 8px 12px; font-size: 0.82rem; border-radius: 10px; }
+
+    /* Chips */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Summary Rows */
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.92rem;
+      gap: 8px;
+    }
+    .summary-row.total {
+      border-bottom: none;
+      border-top: 2px solid var(--primary);
+      margin-top: 8px;
+      padding-top: 13px;
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .summary-row.deduction { color: var(--danger); font-weight: 700; }
+    .summary-row.addition { color: var(--success); font-weight: 700; }
+    .pkr-box {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 0.96rem;
+    }
+    [data-theme="dark"] .pkr-box { color: #99f6e4; }
+
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border-left: 3px solid var(--primary);
+      padding: 11px 13px;
+      border-radius: 10px;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+    .note.amber {
+      border-left-color: var(--amber);
+      background: var(--amber-bg);
+      color: var(--amber-text);
+    }
+    .note.info { margin-top: 0; margin-bottom: 12px; }
+
+    /* Collapsible */
+    details.accordion {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-2);
+      margin-top: 12px;
+      overflow: hidden;
+    }
+    details.accordion summary {
+      padding: 13px 14px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.accordion summary::-webkit-details-marker { display: none; }
+    details.accordion .acc-body { padding: 0 14px 14px; }
+
+    /* Theme Segmented */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      min-height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 35;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 9px 2px 8px;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); }
+
+    /* Modal / Bottom Sheet */
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 38; }
+    .sidebar-backdrop.open { display: block; }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      z-index: 60;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+      border: 1px solid var(--border);
+    }
+    .sheet-handle {
+      width: 42px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--border);
+      margin: 0 auto 14px;
+    }
+    .modal h3 { margin: 0 0 10px; font-size: 1.08rem; font-weight: 800; }
+    .status-pick {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .status-opt {
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .status-opt.active.present { background: var(--success-bg); border-color: #10b981; color: var(--success-text); }
+    .status-opt.active.absent { background: var(--danger-bg); border-color: #ef4444; color: var(--danger-text); }
+    .status-opt.active.leave { background: var(--leave-bg); border-color: #3b82f6; color: var(--leave-text); }
+    .status-opt.active.none { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+      .modal { border-radius: 22px; padding: 22px; }
+      .sheet-handle { display: none; }
+    }
+    @media (max-width: 960px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-wrap { margin-left: 0; padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+      .menu-toggle { display: inline-flex; }
+      nav.bottom-nav { display: grid; }
+      .topbar { padding: 10px 14px; }
+      main { padding: 14px; }
+      .hero-cycles { grid-template-columns: 1fr; }
+      .calendar-grid { gap: 4px; }
+      .day-cell { min-height: 52px; font-size: 0.82rem; border-radius: 10px; }
+    }
+    @media print {
+      .sidebar, .topbar, nav.bottom-nav, #toastContainer, .no-print, .month-bar { display: none !important; }
+      .main-wrap { margin-left: 0 !important; padding: 0 !important; }
+      main { padding: 0 !important; max-width: none !important; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="toastContainer"></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M12 12v4"/><path d="M10 14h4"/></svg>
+      </div>
+      <div class="brand-text">
+        <h2>My Tools Pro</h2>
+        <span>Saudi Payroll &amp; OT</span>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <button class="side-btn active" id="side-home" onclick="switchTab('home')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M9 21V9h6v12"/></svg> Dashboard
+      </button>
+      <button class="side-btn" id="side-attendance" onclick="switchTab('attendance')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 16l2 2 4-4"/></svg> Attendance
+      </button>
+      <button class="side-btn" id="side-salary" onclick="switchTab('salary')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01M2 10h20"/></svg> Salary &amp; OT
+      </button>
+      <button class="side-btn" id="side-converter" onclick="switchTab('converter')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10l-4 4 4 4M3 14h18M17 4l4 4-4 4M21 8H3"/></svg> SAR ⇄ PKR
+      </button>
+      <button class="side-btn" id="side-settings" onclick="switchTab('settings')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings &amp; Backup
+      </button>
+    </div>
+    <div class="sidebar-footer">
+      <strong>Local Offline Mode</strong><br />
+      All data auto-saves safely in this browser. Export JSON anytime to move to the Android app.
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar(true)" aria-label="Open menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <span class="status-pill"><span class="status-dot"></span><span>Offline Saved</span></span>
+        <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Toggle theme"></button>
+      </div>
+    </header>
+
+    <main>
+      <!-- DASHBOARD -->
+      <section id="tab-home" class="tab-pane active">
+        <div class="month-bar">
+          <button class="month-arrow" onclick="shiftSelectedMonth(-1)" aria-label="Previous month">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <select id="homeMonthSelect" onchange="onMonthChanged(this.value)"></select>
+          <button class="month-arrow" onclick="shiftSelectedMonth(1)" aria-label="Next month">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-top">
+            <div class="hero-label">Estimated Net Salary</div>
+            <div class="hero-badge" id="homeMonthBadge">—</div>
+          </div>
+          <div class="hero-amount num"><span id="homeNet">0.00</span><small>SAR</small></div>
+          <div class="hero-pkr num" id="homeNetPkr">≈ 0 PKR (@ 74.00)</div>
+          <div class="hero-cycles">
+            <div class="cycle-chip">
+              <div class="c-lbl">Duty / Attendance Cycle</div>
+              <div class="c-val" id="homeDutyRange">—</div>
+              <div class="c-sub">Full selected month</div>
+            </div>
+            <div class="cycle-chip">
+              <div class="c-lbl">Overtime (OT) Cycle</div>
+              <div class="c-val" id="homeOtRange">—</div>
+              <div class="c-sub" id="homeOtSplitMini">16th–end + 1st–15th next</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card present">
+            <div class="stat-lbl">Present Days</div>
+            <div class="stat-val num" id="homePresent">0</div>
+            <div class="stat-sub" id="homePresentSub">1–30</div>
+          </div>
+          <div class="stat-card absent">
+            <div class="stat-lbl">Absent Days</div>
+            <div class="stat-val num" id="homeAbsent">0</div>
+            <div class="stat-sub">Deducted / 30</div>
+          </div>
+          <div class="stat-card leave">
+            <div class="stat-lbl">Leave / Off</div>
+            <div class="stat-val num" id="homeLeave">0</div>
+            <div class="stat-sub">Not deducted</div>
+          </div>
+          <div class="stat-card ot">
+            <div class="stat-lbl">Total OT Hours</div>
+            <div class="stat-val num" id="homeOT">0 h</div>
+            <div class="stat-sub" id="homeOtPayMini">+0.00 SAR</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr">
+              <h3>Quick Actions</h3>
+            </div>
+            <div class="row-2" style="margin-bottom:10px;">
+              <button class="btn" onclick="switchTab('attendance')">Mark Attendance</button>
+              <button class="btn btn-secondary" onclick="switchTab('salary')">Salary Sheet</button>
+            </div>
+            <div class="row-2">
+              <button class="btn btn-secondary" onclick="switchTab('converter')">SAR ⇄ PKR</button>
+              <button class="btn btn-secondary" onclick="exportBackup()">Export Backup</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr">
+              <h3>Saudi Timesheet Rules</h3>
+              <span class="badge">Fixed 16–15</span>
+            </div>
+            <div class="note" style="margin-top:0;">
+              <strong>Attendance Duty:</strong> 1st to last day of selected month.<br />
+              <strong>Overtime Cycle:</strong> 16th of selected month to <strong>15th of next month</strong> (e.g. Nov salary includes 16 Nov – 15 Dec OT).<br />
+              <strong>OT Rate (Art. 107):</strong> (Basic ÷ 30 ÷ 8) × 1.5<br />
+              <strong>Absence Deduction:</strong> (Basic + Allowances) ÷ 30 × Absent
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ATTENDANCE -->
+      <section id="tab-attendance" class="tab-pane">
+        <div class="month-bar">
+          <button class="month-arrow" onclick="shiftSelectedMonth(-1)" aria-label="Previous month">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <select id="attMonthSelect" onchange="onMonthChanged(this.value)"></select>
+          <button class="month-arrow" onclick="shiftSelectedMonth(1)" aria-label="Next month">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Overtime Split</h3>
+            <span class="badge" id="attOtRangeBadge">16–15</span>
+          </div>
+          <div class="ot-split">
+            <div class="ot-split-box">
+              <div class="lbl" id="attPartALabel">Part A (16–30)</div>
+              <div class="val num" id="attPartAVal">0 h</div>
+            </div>
+            <div class="ot-split-box part-b">
+              <div class="lbl" id="attPartBLabel">Part B (1–15 Next)</div>
+              <div class="val num" id="attPartBVal">0 h</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;font-weight:800;">
+            <span id="attDutySummary">0 Present · 0 Absent · 0 Leave</span>
+            <span class="badge" id="attTotalOtBadge">Total: 0 h</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cal-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--amber);"></span> 1–15: OT counts in <strong>previous</strong> month</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--primary);"></span> 16–end: OT counts in <strong>this</strong> month</span>
+          </div>
+          <div class="calendar-grid">
+            <div class="day-hdr">Sun</div><div class="day-hdr">Mon</div><div class="day-hdr">Tue</div>
+            <div class="day-hdr">Wed</div><div class="day-hdr">Thu</div><div class="day-hdr">Fri</div><div class="day-hdr">Sat</div>
+          </div>
+          <div class="calendar-grid" id="calendarDays"></div>
+          <div class="note">Tap any date to mark <strong>Present, Absent, Leave/Off</strong>, or <strong>Overtime Hours (0–24h)</strong>. To add Part B OT (1st–15th of next month), tap the <strong>→</strong> arrow above and enter OT on days 1–15.</div>
+        </div>
+      </section>
+
+      <!-- SALARY -->
+      <section id="tab-salary" class="tab-pane">
+        <div class="month-bar no-print">
+          <button class="month-arrow" onclick="shiftSelectedMonth(-1)" aria-label="Previous month">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <select id="salMonthSelect" onchange="onMonthChanged(this.value)"></select>
+          <button class="month-arrow" onclick="shiftSelectedMonth(1)" aria-label="Next month">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card no-print">
+            <div class="card-hdr">
+              <h3>Salary Inputs</h3>
+              <span class="badge" id="salOverrideBadge">Synced to Calendar</span>
+            </div>
+            <div class="note amber" id="whatIfBanner" style="display:none;margin-top:0;margin-bottom:12px;">
+              <strong>What-If Preview Active:</strong> Values differ from saved settings or calendar.
+              <button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="loadSalaryForMonth()">Reset to Calendar</button>
+            </div>
+            <div class="row-2">
+              <div class="form-group">
+                <label for="basicSalary">Basic Salary (SAR)</label>
+                <input type="number" id="basicSalary" step="0.01" min="0" inputmode="decimal" oninput="onSalaryInput()" />
+              </div>
+              <div class="form-group">
+                <label for="otherAllowance">Allowances (SAR)</label>
+                <input type="number" id="otherAllowance" step="0.01" min="0" inputmode="decimal" oninput="onSalaryInput()" />
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="form-group">
+                <label for="presentDays">Present Days</label>
+                <input type="number" id="presentDays" min="0" max="31" inputmode="numeric" oninput="onSalaryInput()" />
+              </div>
+              <div class="form-group">
+                <label for="absentDays">Absent Days</label>
+                <input type="number" id="absentDays" min="0" max="31" step="0.5" inputmode="decimal" oninput="onSalaryInput()" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="otHours" id="otHoursLabel">Overtime Hours (16–15 Cycle)</label>
+              <input type="number" id="otHours" step="0.5" min="0" inputmode="decimal" oninput="onSalaryInput()" />
+            </div>
+
+            <details class="accordion">
+              <summary>
+                <span>Optional Adjustments (GOSI, Bonus, 2.0x OT)</span>
+                <span style="color:var(--primary);">▼</span>
+              </summary>
+              <div class="acc-body">
+                <div class="row-2">
+                  <div class="form-group">
+                    <label for="otMultiplier">OT Multiplier (default 1.5x)</label>
+                    <input type="number" id="otMultiplier" step="0.25" min="1" max="3" inputmode="decimal" oninput="onSalaryInput()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="gosiPercent">GOSI % (default 0%)</label>
+                    <input type="number" id="gosiPercent" step="0.25" min="0" max="30" inputmode="decimal" oninput="onSalaryInput()" />
+                  </div>
+                </div>
+                <div class="row-2">
+                  <div class="form-group">
+                    <label for="bonusAmount">Bonus / Addition (SAR)</label>
+                    <input type="number" id="bonusAmount" step="0.01" min="0" inputmode="decimal" oninput="onSalaryInput()" />
+                  </div>
+                  <div class="form-group">
+                    <label for="otherDeduction">Advance / Deduction (SAR)</label>
+                    <input type="number" id="otherDeduction" step="0.01" min="0" inputmode="decimal" oninput="onSalaryInput()" />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <button class="btn" style="margin-top:14px;" onclick="saveSalarySettings()">Save Salary Settings</button>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h3>Salary Slip Summary</h3>
+              <span class="badge" id="slipMonthLabel">—</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;" id="slipCycleMeta">—</div>
+            <div class="summary-row"><span>Basic Salary</span><strong class="num" id="sumBasic">0.00 SAR</strong></div>
+            <div class="summary-row"><span>Allowances</span><strong class="num" id="sumAllow">0.00 SAR</strong></div>
+            <div class="summary-row"><span>Gross Salary</span><strong class="num" id="sumGross">0.00 SAR</strong></div>
+            <div class="summary-row"><span id="sumOtRateLabel">OT Hourly Rate (1.5x)</span><strong class="num" id="sumOtRate">0.00 SAR/h</strong></div>
+            <div class="summary-row addition"><span>Overtime Pay (<span id="sumOtHrs">0</span>h)</span><span class="num" id="sumOtPay">+0.00 SAR</span></div>
+            <div class="summary-row addition" id="rowBonus" style="display:none;"><span>Bonus / Addition</span><span class="num" id="sumBonus">+0.00 SAR</span></div>
+            <div class="summary-row deduction"><span id="sumDedLabel">Absence Deduction (0d)</span><span class="num" id="sumDed">-0.00 SAR</span></div>
+            <div class="summary-row deduction" id="rowGosi" style="display:none;"><span id="sumGosiLabel">GOSI</span><span class="num" id="sumGosi">-0.00 SAR</span></div>
+            <div class="summary-row deduction" id="rowOtherDed" style="display:none;"><span>Advance / Other Deduction</span><span class="num" id="sumOtherDed">-0.00 SAR</span></div>
+            <div class="summary-row total"><span>Net Salary</span><span class="num" id="sumNet">0.00 SAR</span></div>
+            <div class="pkr-box">
+              <span>PKR (@ <span class="num" id="sumRateUsed">74.00</span>)</span>
+              <span class="num" id="sumNetPkr">0 PKR</span>
+            </div>
+            <div class="row-2 no-print" style="margin-top:12px;">
+              <button class="btn btn-secondary" onclick="shareSalarySlip()">Share / Copy Slip</button>
+              <button class="btn btn-secondary" onclick="window.print()">Print / PDF</button>
+            </div>
+
+            <details class="accordion no-print">
+              <summary>
+                <span>End of Service Benefit (Art. 84 &amp; 85)</span>
+                <span style="color:var(--primary);">▼</span>
+              </summary>
+              <div class="acc-body">
+                <div class="form-group">
+                  <label for="esbYears">Years of Service</label>
+                  <input type="number" id="esbYears" step="0.5" min="0" value="3" inputmode="decimal" oninput="calculateEsb()" />
+                </div>
+                <div class="form-group">
+                  <label for="esbExit">Exit Type</label>
+                  <select id="esbExit" onchange="calculateEsb()">
+                    <option value="termination">Employer Termination / Contract End (Art. 84)</option>
+                    <option value="resignation">Employee Resignation (Art. 85)</option>
+                  </select>
+                </div>
+                <div class="pkr-box" style="margin-top:4px;">
+                  <span>Estimated ESB (<span id="esbRatio">100%</span>)</span>
+                  <span class="num" id="esbAmount">0.00 SAR</span>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONVERTER -->
+      <section id="tab-converter" class="tab-pane">
+        <div class="card" style="max-width:540px;margin:0 auto;">
+          <div class="card-hdr">
+            <h3>SAR ⇄ PKR Converter</h3>
+            <span class="badge">Offline Ready</span>
+          </div>
+          <div class="form-group">
+            <label for="convRate">Exchange Rate (1 SAR in PKR)</label>
+            <input type="number" id="convRate" step="0.01" min="0.01" inputmode="decimal" oninput="onConvRateChange()" />
+          </div>
+          <div class="form-group">
+            <label for="convSar">Saudi Riyal (SAR)</label>
+            <input type="number" id="convSar" step="0.01" inputmode="decimal" placeholder="Enter SAR amount" oninput="convertCurrency('sar')" />
+          </div>
+          <div style="text-align:center;margin:-4px 0 8px;">
+            <button class="btn btn-secondary btn-sm" style="width:auto;" onclick="swapConverter()">⇅ Swap Values</button>
+          </div>
+          <div class="form-group">
+            <label for="convPkr">Pakistani Rupee (PKR)</label>
+            <input type="number" id="convPkr" step="0.01" inputmode="decimal" placeholder="Enter PKR amount" oninput="convertCurrency('pkr')" />
+          </div>
+          <div class="chip-row" style="margin-bottom:12px;">
+            <button class="chip" onclick="setQuickSar(100)">100 SAR</button>
+            <button class="chip" onclick="setQuickSar(500)">500 SAR</button>
+            <button class="chip" onclick="setQuickSar(1000)">1,000 SAR</button>
+            <button class="chip" onclick="setQuickSar(2000)">2,000 SAR</button>
+            <button class="chip active" onclick="setQuickNetSalary()">My Net Salary</button>
+          </div>
+          <div class="note" id="convResultNote" style="margin-top:0;">Enter an amount to convert instantly.</div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr">
+              <h3>Appearance</h3>
+            </div>
+            <div class="segmented" style="margin-bottom:12px;">
+              <button class="seg-btn" id="theme-system" onclick="setThemeMode('system')">System</button>
+              <button class="seg-btn" id="theme-light" onclick="setThemeMode('light')">Light</button>
+              <button class="seg-btn" id="theme-dark" onclick="setThemeMode('dark')">Dark</button>
+            </div>
+            <div class="note info" style="margin-top:12px;margin-bottom:0;">
+              <strong>Storage:</strong> This standalone HTML file saves all data locally inside your browser (no internet or sign-in needed). Use <strong>Export JSON</strong> regularly to keep a backup or import into the Android app.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <h3>Data Backup &amp; Reset</h3>
+            </div>
+            <div class="row-2" style="margin-bottom:10px;">
+              <button class="btn" onclick="exportBackup()">Export JSON</button>
+              <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
+              <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />
+            </div>
+            <button class="btn btn-danger" onclick="resetAllData()">Reset All Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M9 21V9h6v12"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="nav-btn" id="nav-attendance" onclick="switchTab('attendance')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 16l2 2 4-4"/></svg>
+    <span>Attend.</span>
+  </button>
+  <button class="nav-btn" id="nav-salary" onclick="switchTab('salary')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01M2 10h20"/></svg>
+    <span>Salary</span>
+  </button>
+  <button class="nav-btn" id="nav-converter" onclick="switchTab('converter')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10l-4 4 4 4M3 14h18M17 4l4 4-4 4M21 8H3"/></svg>
+    <span>Convert</span>
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="switchTab('settings')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<!-- Day Edit Bottom Sheet -->
+<div class="modal-backdrop" id="dayModal" onclick="if(event.target===this) closeDayModal()">
+  <div class="modal">
+    <div class="sheet-handle"></div>
+    <h3 id="dayModalTitle">Edit Day</h3>
+    <div class="note amber" id="dayOtCycleNote" style="margin-top:0;margin-bottom:14px;">—</div>
+    <div class="status-pick">
+      <button class="status-opt present" id="opt-present" onclick="selectDayStatus('present')">Present</button>
+      <button class="status-opt absent" id="opt-absent" onclick="selectDayStatus('absent')">Absent</button>
+      <button class="status-opt leave" id="opt-leave" onclick="selectDayStatus('leave')">Leave</button>
+      <button class="status-opt none" id="opt-none" onclick="selectDayStatus('')">Clear</button>
+    </div>
+    <div class="form-group">
+      <label for="dayOT">Overtime Hours (0–24h)</label>
+      <input type="number" id="dayOT" step="0.5" min="0" max="24" inputmode="decimal" placeholder="0" />
+    </div>
+    <div class="chip-row" style="margin-bottom:14px;">
+      <button class="chip" onclick="setDayOt(0)">0h</button>
+      <button class="chip" onclick="setDayOt(1)">1h</button>
+      <button class="chip" onclick="setDayOt(2)">2h</button>
+      <button class="chip" onclick="setDayOt(3)">3h</button>
+      <button class="chip" onclick="setDayOt(4)">4h</button>
+    </div>
+    <div class="form-group">
+      <label for="dayNote">Note (Optional)</label>
+      <input type="text" id="dayNote" maxlength="100" placeholder="e.g. Site shift, Friday duty" />
+    </div>
+    <div class="row-2">
+      <button class="btn" onclick="saveDayEdit()">Save Day</button>
+      <button class="btn btn-secondary" onclick="closeDayModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "my_tools_pro_v5_data";
+  const LEGACY_KEY = "my_tools_pro_v4_data";
+  const THEME_KEY = "my_tools_pro_theme_mode";
+
+  const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const PAGE_TITLES = {
+    home: "Dashboard",
+    attendance: "Attendance",
+    salary: "Salary & OT",
+    converter: "SAR ⇄ PKR",
+    settings: "Settings & Backup"
+  };
+
+  const SUN_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+  const MOON_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+  function buildDefaultData() {
+    return {
+      version: 5,
+      basicSalary: 1050,
+      otherAllowance: 350,
+      convRate: 74,
+      otMultiplier: 1.5,
+      gosiPercent: 0,
+      bonus: 0,
+      otherDeduction: 0,
+      attendance: {},
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function normalizeImportedData(raw) {
+    const base = buildDefaultData();
+    if (!raw || typeof raw !== "object") return base;
+    const settings = raw.settings && typeof raw.settings === "object" ? raw.settings : raw;
+    base.basicSalary = Math.max(0, Number(settings.basicSalary ?? base.basicSalary) || 0);
+    base.otherAllowance = Math.max(0, Number(settings.otherAllowance ?? base.otherAllowance) || 0);
+    const rate = Number(settings.convRate ?? base.convRate);
+    base.convRate = rate > 0 ? rate : 74;
+    base.otMultiplier = clamp(Number(settings.otMultiplier ?? 1.5) || 1.5, 1, 3);
+    base.gosiPercent = clamp(Number(settings.gosiPercent ?? 0) || 0, 0, 30);
+    base.bonus = Math.max(0, Number(settings.bonus ?? 0) || 0);
+    base.otherDeduction = Math.max(0, Number(settings.otherDeduction ?? 0) || 0);
+
+    const att = {};
+    if (raw.attendance && typeof raw.attendance === "object") {
+      Object.entries(raw.attendance).forEach(([mk, days]) => {
+        if (!days || typeof days !== "object") return;
+        att[mk] = {};
+        Object.entries(days).forEach(([dk, rec]) => {
+          if (!rec || typeof rec !== "object") return;
+          const status = ["present","absent","leave"].includes(String(rec.status || "").toLowerCase())
+            ? String(rec.status).toLowerCase()
+            : "";
+          const ot = clamp(Number(rec.otHours ?? rec.ot ?? 0) || 0, 0, 24);
+          const note = String(rec.note || "").slice(0, 100);
+          if (status || ot > 0 || note) {
+            att[mk][String(dk).padStart(2, "0")] = { status, ot, note };
+          }
+        });
+      });
+    }
+    if (Array.isArray(raw.records)) {
+      raw.records.forEach(rec => {
+        if (!rec || typeof rec !== "object") return;
+        const dateKey = String(rec.dateKey || "");
+        const parts = dateKey.split("-");
+        if (parts.length !== 3) return;
+        const mk = `${parts[0]}-${parts[1]}`;
+        const dk = parts[2].padStart(2, "0");
+        const status = ["present","absent","leave"].includes(String(rec.status || "").toLowerCase())
+          ? String(rec.status).toLowerCase()
+          : "";
+        const ot = clamp(Number(rec.otHours ?? rec.ot ?? 0) || 0, 0, 24);
+        const note = String(rec.note || "").slice(0, 100);
+        if (status || ot > 0 || note) {
+          if (!att[mk]) att[mk] = {};
+          att[mk][dk] = { status, ot, note };
+        }
+      });
+    }
+    base.attendance = att;
+    base.updatedAt = raw.updatedAt || new Date().toISOString();
+    return base;
+  }
+
+  let appData = (() => {
+    try {
+      const v5 = localStorage.getItem(STORAGE_KEY);
+      if (v5) return normalizeImportedData(JSON.parse(v5));
+      const v4 = localStorage.getItem(LEGACY_KEY);
+      if (v4) return normalizeImportedData(JSON.parse(v4));
+    } catch (e) {}
+    return buildDefaultData();
+  })();
+
+  let selectedMonth = getCurrentMonthKey();
+  let editingDay = null;
+  let editingStatus = "";
+
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function getCurrentMonthKey() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  }
+  function shiftMonthKey(monthKey, offset) {
+    const [y, m] = monthKey.split("-").map(Number);
+    const d = new Date(y, m - 1 + offset, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+  function daysInMonth(monthKey) {
+    const [y, m] = monthKey.split("-").map(Number);
+    return new Date(y, m, 0).getDate();
+  }
+  function formatMonthLabel(monthKey) {
+    const [y, m] = monthKey.split("-").map(Number);
+    return `${MONTH_NAMES[m - 1]} ${y}`;
+  }
+  function shortMonth(monthKey) {
+    const [, m] = monthKey.split("-").map(Number);
+    return MONTH_SHORT[m - 1];
+  }
+  function fmtSar(val) {
+    return (Number(val) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtPkr(val) {
+    return Math.round(Number(val) || 0).toLocaleString("en-US");
+  }
+  function fmtHrs(val) {
+    const n = Number(val) || 0;
+    return n % 1 === 0 ? String(n) : n.toFixed(1);
+  }
+
+  /**
+   * FIXED SAUDI TIMESHEET CYCLE:
+   * For selected month M (e.g. November 2026):
+   * - Duty / Attendance: 1..end of M (e.g. 1–30 Nov)
+   * - OT Cycle: 16..end of M (Part A) + 1..15 of M+1 (Part B) (e.g. 16 Nov – 15 Dec)
+   */
+  function getCycleStats(monthKey) {
+    const cur = appData.attendance[monthKey] || {};
+    const nextKey = shiftMonthKey(monthKey, 1);
+    const next = appData.attendance[nextKey] || {};
+    const totalDays = daysInMonth(monthKey);
+
+    let present = 0, absent = 0, leave = 0, partA = 0, partB = 0;
+    for (let d = 1; d <= totalDays; d++) {
+      const k = String(d).padStart(2, "0");
+      const rec = cur[k];
+      if (!rec) continue;
+      if (rec.status === "present") present++;
+      else if (rec.status === "absent") absent++;
+      else if (rec.status === "leave") leave++;
+      if (d >= 16 && Number(rec.ot) > 0) partA += Number(rec.ot);
+    }
+    for (let d = 1; d <= 15; d++) {
+      const k = String(d).padStart(2, "0");
+      const rec = next[k];
+      if (rec && Number(rec.ot) > 0) partB += Number(rec.ot);
+    }
+
+    const curS = shortMonth(monthKey);
+    const nextS = shortMonth(nextKey);
+    return {
+      monthKey,
+      nextKey,
+      totalDays,
+      present,
+      absent,
+      leave,
+      partA,
+      partB,
+      totalOt: partA + partB,
+      dutyRange: `1–${totalDays} ${curS}`,
+      partALabel: `16–${totalDays} ${curS}`,
+      partBLabel: `1–15 ${nextS}`,
+      otRange: `16 ${curS} – 15 ${nextS}`
+    };
+  }
+
+  function calculateSalaryValues(basic, allow, absent, otHrs, rate, mult, gosiPct, bonus, otherDed) {
+    const sBasic = Math.max(0, Number(basic) || 0);
+    const sAllow = Math.max(0, Number(allow) || 0);
+    const sAbsent = Math.max(0, Number(absent) || 0);
+    const sOt = Math.max(0, Number(otHrs) || 0);
+    const sRate = Number(rate) > 0 ? Number(rate) : 74;
+    const sMult = clamp(Number(mult) || 1.5, 1, 3);
+    const sGosiPct = clamp(Number(gosiPct) || 0, 0, 30);
+    const sBonus = Math.max(0, Number(bonus) || 0);
+    const sOtherDed = Math.max(0, Number(otherDed) || 0);
+
+    const gross = sBasic + sAllow;
+    const otRate = (sBasic / 30 / 8) * sMult;
+    const otPay = otRate * sOt;
+    const ded = (gross / 30) * sAbsent;
+    const gosiDed = gross * (sGosiPct / 100);
+    const net = Math.max(0, gross + otPay + sBonus - ded - gosiDed - sOtherDed);
+
+    return {
+      basic: sBasic, allow: sAllow, gross,
+      otMult: sMult, otRate, otHrs: sOt, otPay,
+      absent: sAbsent, ded, gosiPct: sGosiPct, gosiDed,
+      bonus: sBonus, otherDed: sOtherDed,
+      net, rate: sRate, netPkr: net * sRate
+    };
+  }
+
+  function persistData() {
+    appData.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) {}
+  }
+
+  function showToast(msg, type = "success") {
+    const c = document.getElementById("toastContainer");
+    const el = document.createElement("div");
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  /* Theme */
+  function getEffectiveTheme(mode) {
+    if (mode === "light" || mode === "dark") return mode;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function applyTheme(mode) {
+    const eff = getEffectiveTheme(mode);
+    document.documentElement.setAttribute("data-theme", eff);
+    document.getElementById("themeBtn").innerHTML = eff === "dark" ? SUN_SVG : MOON_SVG;
+    document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("theme-" + mode)?.classList.add("active");
+  }
+  function setThemeMode(mode) {
+    localStorage.setItem(THEME_KEY, mode);
+    applyTheme(mode);
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute("data-theme");
+    setThemeMode(cur === "dark" ? "light" : "dark");
+  }
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if ((localStorage.getItem(THEME_KEY) || "system") === "system") applyTheme("system");
+    });
+  }
+
+  /* Navigation */
+  function toggleSidebar(open) {
+    document.getElementById("sidebar").classList.toggle("open", open);
+    document.getElementById("sidebarBackdrop").classList.toggle("open", open);
+  }
+  function switchTab(tab) {
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-btn, .side-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tab).classList.add("active");
+    document.getElementById("nav-" + tab)?.classList.add("active");
+    document.getElementById("side-" + tab)?.classList.add("active");
+    document.getElementById("pageTitle").textContent = PAGE_TITLES[tab] || "My Tools Pro";
+    toggleSidebar(false);
+    if (tab === "home") updateHome();
+    if (tab === "attendance") renderCalendar();
+    if (tab === "salary") loadSalaryForMonth();
+  }
+
+  /* Months */
+  function populateMonths() {
+    const options = [];
+    for (let offset = -12; offset <= 12; offset++) {
+      const k = shiftMonthKey(getCurrentMonthKey(), offset);
+      options.push({ key: k, label: formatMonthLabel(k) });
+    }
+    if (!options.some(o => o.key === selectedMonth)) {
+      options.push({ key: selectedMonth, label: formatMonthLabel(selectedMonth) });
+      options.sort((a, b) => a.key.localeCompare(b.key));
+    }
+    ["homeMonthSelect", "attMonthSelect", "salMonthSelect"].forEach(id => {
+      const el = document.getElementById(id);
+      el.innerHTML = options.map(o => `<option value="${o.key}">${o.label}</option>`).join("");
+      el.value = selectedMonth;
+    });
+  }
+  function onMonthChanged(newMonth) {
+    selectedMonth = newMonth;
+    ["homeMonthSelect", "attMonthSelect", "salMonthSelect"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = selectedMonth;
+    });
+    updateHome();
+    renderCalendar();
+    loadSalaryForMonth();
+  }
+  function shiftSelectedMonth(delta) {
+    const next = shiftMonthKey(selectedMonth, delta);
+    selectedMonth = next;
+    populateMonths();
+    updateHome();
+    renderCalendar();
+    loadSalaryForMonth();
+  }
+
+  /* Dashboard */
+  function updateHome() {
+    const st = getCycleStats(selectedMonth);
+    const calc = calculateSalaryValues(
+      appData.basicSalary, appData.otherAllowance, st.absent, st.totalOt,
+      appData.convRate, appData.otMultiplier, appData.gosiPercent, appData.bonus, appData.otherDeduction
+    );
+    document.getElementById("homeMonthBadge").textContent = formatMonthLabel(selectedMonth);
+    document.getElementById("homeNet").textContent = fmtSar(calc.net);
+    document.getElementById("homeNetPkr").textContent = `≈ ${fmtPkr(calc.netPkr)} PKR (@ ${fmtSar(calc.rate)})`;
+    document.getElementById("homeDutyRange").textContent = st.dutyRange;
+    document.getElementById("homeOtRange").textContent = st.otRange;
+    document.getElementById("homeOtSplitMini").textContent = `${st.partALabel}: ${fmtHrs(st.partA)}h + ${st.partBLabel}: ${fmtHrs(st.partB)}h`;
+    document.getElementById("homePresent").textContent = st.present;
+    document.getElementById("homePresentSub").textContent = st.dutyRange;
+    document.getElementById("homeAbsent").textContent = st.absent;
+    document.getElementById("homeLeave").textContent = st.leave;
+    document.getElementById("homeOT").textContent = `${fmtHrs(st.totalOt)} h`;
+    document.getElementById("homeOtPayMini").textContent = `+${fmtSar(calc.otPay)} SAR`;
+  }
+
+  /* Calendar */
+  function renderCalendar() {
+    const [year, month] = selectedMonth.split("-").map(Number);
+    const firstDay = new Date(year, month - 1, 1).getDay();
+    const totalDays = daysInMonth(selectedMonth);
+    const mData = appData.attendance[selectedMonth] || {};
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+
+    const container = document.getElementById("calendarDays");
+    container.innerHTML = "";
+    for (let i = 0; i < firstDay; i++) {
+      const e = document.createElement("div");
+      e.className = "day-cell empty";
+      container.appendChild(e);
+    }
+    for (let d = 1; d <= totalDays; d++) {
+      const dk = String(d).padStart(2, "0");
+      const rec = mData[dk] || { status: "", ot: 0, note: "" };
+      const cell = document.createElement("button");
+      cell.type = "button";
+      const cycleCls = d <= 15 ? "cycle-prev" : "cycle-curr";
+      const isToday = `${selectedMonth}-${dk}` === todayKey ? " today" : "";
+      cell.className = `day-cell ${rec.status || ""} ${cycleCls}${isToday}`;
+      const stCode = rec.status === "present" ? "P" : rec.status === "absent" ? "A" : rec.status === "leave" ? "L" : "";
+      cell.innerHTML =
+        `<div class="day-num">${d}</div>` +
+        (Number(rec.ot) > 0
+          ? `<div class="ot-tag num">${fmtHrs(rec.ot)}h</div>`
+          : `<div class="status-mini">${stCode}</div>`);
+      cell.onclick = () => openDayModal(selectedMonth, dk, d, rec);
+      container.appendChild(cell);
+    }
+
+    const st = getCycleStats(selectedMonth);
+    document.getElementById("attOtRangeBadge").textContent = st.otRange;
+    document.getElementById("attPartALabel").textContent = `Part A (${st.partALabel})`;
+    document.getElementById("attPartAVal").textContent = `${fmtHrs(st.partA)} h`;
+    document.getElementById("attPartBLabel").textContent = `Part B (${st.partBLabel})`;
+    document.getElementById("attPartBVal").textContent = `${fmtHrs(st.partB)} h`;
+    document.getElementById("attDutySummary").textContent = `${st.present} Present · ${st.absent} Absent · ${st.leave} Leave`;
+    document.getElementById("attTotalOtBadge").textContent = `Total: ${fmtHrs(st.totalOt)} h`;
+  }
+
+  function openDayModal(monthKey, dayKey, dayNum, rec) {
+    editingDay = { monthKey, dayKey, dayNum };
+    document.getElementById("dayModalTitle").textContent = `${dayNum} ${formatMonthLabel(monthKey)}`;
+    const payrollMonth = dayNum <= 15 ? shiftMonthKey(monthKey, -1) : monthKey;
+    const nextOfPayroll = shiftMonthKey(payrollMonth, 1);
+    document.getElementById("dayOtCycleNote").innerHTML =
+      `Overtime entered on <strong>${dayNum} ${shortMonth(monthKey)}</strong> counts toward <strong>${formatMonthLabel(payrollMonth)}</strong> salary (16 ${shortMonth(payrollMonth)} – 15 ${shortMonth(nextOfPayroll)}).`;
+    selectDayStatus(rec.status || "");
+    document.getElementById("dayOT").value = Number(rec.ot) > 0 ? rec.ot : "";
+    document.getElementById("dayNote").value = rec.note || "";
+    document.getElementById("dayModal").classList.add("open");
+  }
+  function closeDayModal() {
+    document.getElementById("dayModal").classList.remove("open");
+    editingDay = null;
+  }
+  function selectDayStatus(status) {
+    editingStatus = status;
+    ["present","absent","leave","none"].forEach(s => {
+      document.getElementById("opt-" + s).classList.remove("active");
+    });
+    document.getElementById("opt-" + (status || "none")).classList.add("active");
+  }
+  function setDayOt(h) {
+    document.getElementById("dayOT").value = h > 0 ? h : "";
+  }
+  function saveDayEdit() {
+    if (!editingDay) return;
+    const { monthKey, dayKey } = editingDay;
+    const rawOt = document.getElementById("dayOT").value;
+    const otVal = rawOt === "" ? 0 : parseFloat(rawOt);
+    if (isNaN(otVal) || otVal < 0 || otVal > 24) {
+      showToast("OT hours must be between 0 and 24.", "error");
+      return;
+    }
+    const note = document.getElementById("dayNote").value.trim();
+    if (!editingStatus && otVal === 0 && !note) {
+      if (appData.attendance[monthKey]) {
+        delete appData.attendance[monthKey][dayKey];
+        if (Object.keys(appData.attendance[monthKey]).length === 0) {
+          delete appData.attendance[monthKey];
+        }
+      }
+    } else {
+      if (!appData.attendance[monthKey]) appData.attendance[monthKey] = {};
+      appData.attendance[monthKey][dayKey] = {
+        status: editingStatus,
+        ot: otVal,
+        note
+      };
+    }
+    persistData();
+    closeDayModal();
+    renderCalendar();
+    updateHome();
+    loadSalaryForMonth();
+    showToast("Saved! Dashboard & 16–15 OT updated.");
+  }
+
+  /* Salary */
+  function loadSalaryForMonth() {
+    const st = getCycleStats(selectedMonth);
+    document.getElementById("basicSalary").value = appData.basicSalary;
+    document.getElementById("otherAllowance").value = appData.otherAllowance;
+    document.getElementById("presentDays").value = st.present;
+    document.getElementById("absentDays").value = st.absent;
+    document.getElementById("otHours").value = st.totalOt;
+    document.getElementById("otHoursLabel").textContent = `Overtime Hours (${st.otRange})`;
+    document.getElementById("otMultiplier").value = appData.otMultiplier ?? 1.5;
+    document.getElementById("gosiPercent").value = appData.gosiPercent ?? 0;
+    document.getElementById("bonusAmount").value = appData.bonus ?? 0;
+    document.getElementById("otherDeduction").value = appData.otherDeduction ?? 0;
+    calculateSalary(false);
+  }
+  function onSalaryInput() {
+    calculateSalary(true);
+  }
+  function calculateSalary(checkOverride) {
+    const st = getCycleStats(selectedMonth);
+    const basic = parseFloat(document.getElementById("basicSalary").value) || 0;
+    const allow = parseFloat(document.getElementById("otherAllowance").value) || 0;
+    const present = Math.max(0, parseFloat(document.getElementById("presentDays").value) || 0);
+    const absent = Math.max(0, parseFloat(document.getElementById("absentDays").value) || 0);
+    const otHrs = Math.max(0, parseFloat(document.getElementById("otHours").value) || 0);
+    const mult = parseFloat(document.getElementById("otMultiplier").value) || 1.5;
+    const gosiPct = parseFloat(document.getElementById("gosiPercent").value) || 0;
+    const bonus = parseFloat(document.getElementById("bonusAmount").value) || 0;
+    const otherDed = parseFloat(document.getElementById("otherDeduction").value) || 0;
+
+    const isOverride = checkOverride && (
+      basic !== appData.basicSalary ||
+      allow !== appData.otherAllowance ||
+      present !== st.present ||
+      absent !== st.absent ||
+      otHrs !== st.totalOt ||
+      mult !== appData.otMultiplier ||
+      gosiPct !== appData.gosiPercent ||
+      bonus !== appData.bonus ||
+      otherDed !== appData.otherDeduction
+    );
+    document.getElementById("whatIfBanner").style.display = isOverride ? "block" : "none";
+    document.getElementById("salOverrideBadge").textContent = isOverride ? "Preview Mode" : "Synced to Calendar";
+    document.getElementById("salOverrideBadge").className = isOverride ? "badge amber" : "badge";
+
+    const calc = calculateSalaryValues(basic, allow, absent, otHrs, appData.convRate, mult, gosiPct, bonus, otherDed);
+    document.getElementById("slipMonthLabel").textContent = formatMonthLabel(selectedMonth);
+    document.getElementById("slipCycleMeta").textContent = `Duty: ${st.dutyRange} · OT: ${st.otRange} (${st.partALabel}: ${fmtHrs(st.partA)}h + ${st.partBLabel}: ${fmtHrs(st.partB)}h)`;
+    document.getElementById("sumBasic").textContent = `${fmtSar(calc.basic)} SAR`;
+    document.getElementById("sumAllow").textContent = `${fmtSar(calc.allow)} SAR`;
+    document.getElementById("sumGross").textContent = `${fmtSar(calc.gross)} SAR`;
+    document.getElementById("sumOtRateLabel").textContent = `OT Hourly Rate (${fmtHrs(calc.otMult)}x)`;
+    document.getElementById("sumOtRate").textContent = `${fmtSar(calc.otRate)} SAR/h`;
+    document.getElementById("sumOtHrs").textContent = fmtHrs(calc.otHrs);
+    document.getElementById("sumOtPay").textContent = `+${fmtSar(calc.otPay)} SAR`;
+
+    document.getElementById("rowBonus").style.display = calc.bonus > 0 ? "flex" : "none";
+    document.getElementById("sumBonus").textContent = `+${fmtSar(calc.bonus)} SAR`;
+
+    document.getElementById("sumDedLabel").textContent = `Absence Deduction (${fmtHrs(calc.absent)}d)`;
+    document.getElementById("sumDed").textContent = `-${fmtSar(calc.ded)} SAR`;
+
+    document.getElementById("rowGosi").style.display = calc.gosiDed > 0 ? "flex" : "none";
+    document.getElementById("sumGosiLabel").textContent = `GOSI (${fmtHrs(calc.gosiPct)}%)`;
+    document.getElementById("sumGosi").textContent = `-${fmtSar(calc.gosiDed)} SAR`;
+
+    document.getElementById("rowOtherDed").style.display = calc.otherDed > 0 ? "flex" : "none";
+    document.getElementById("sumOtherDed").textContent = `-${fmtSar(calc.otherDed)} SAR`;
+
+    document.getElementById("sumNet").textContent = `${fmtSar(calc.net)} SAR`;
+    document.getElementById("sumRateUsed").textContent = fmtSar(calc.rate);
+    document.getElementById("sumNetPkr").textContent = `${fmtPkr(calc.netPkr)} PKR`;
+    calculateEsb(calc.gross);
+    return { st, calc };
+  }
+  function saveSalarySettings() {
+    appData.basicSalary = Math.max(0, parseFloat(document.getElementById("basicSalary").value) || 0);
+    appData.otherAllowance = Math.max(0, parseFloat(document.getElementById("otherAllowance").value) || 0);
+    appData.otMultiplier = clamp(parseFloat(document.getElementById("otMultiplier").value) || 1.5, 1, 3);
+    appData.gosiPercent = clamp(parseFloat(document.getElementById("gosiPercent").value) || 0, 0, 30);
+    appData.bonus = Math.max(0, parseFloat(document.getElementById("bonusAmount").value) || 0);
+    appData.otherDeduction = Math.max(0, parseFloat(document.getElementById("otherDeduction").value) || 0);
+    persistData();
+    updateHome();
+    calculateSalary(true);
+    showToast("Salary settings saved!");
+  }
+  function calculateEsb(grossOverride) {
+    const basic = parseFloat(document.getElementById("basicSalary").value) || appData.basicSalary;
+    const allow = parseFloat(document.getElementById("otherAllowance").value) || appData.otherAllowance;
+    const wage = typeof grossOverride === "number" ? grossOverride : (basic + allow);
+    const years = Math.max(0, parseFloat(document.getElementById("esbYears").value) || 0);
+    const exitType = document.getElementById("esbExit").value;
+    const full = (Math.min(years, 5) * wage * 0.5) + (Math.max(0, years - 5) * wage);
+    let ratio = 1;
+    if (exitType === "resignation") {
+      ratio = years < 2 ? 0 : years < 5 ? 1/3 : years < 10 ? 2/3 : 1;
+    }
+    document.getElementById("esbRatio").textContent = `${Math.round(ratio * 100)}%`;
+    document.getElementById("esbAmount").textContent = `${fmtSar(full * ratio)} SAR`;
+  }
+  async function shareSalarySlip() {
+    const { st, calc } = calculateSalary(true);
+    const lines = [
+      "My Tools Pro — Salary Slip",
+      `Month: ${formatMonthLabel(selectedMonth)}`,
+      `Duty Cycle: ${st.dutyRange}`,
+      `OT Cycle: ${st.otRange}`,
+      "--------------------------------",
+      `Present: ${st.present} | Absent: ${st.absent} | Leave: ${st.leave}`,
+      `OT Split: ${st.partALabel} (${fmtHrs(st.partA)}h) + ${st.partBLabel} (${fmtHrs(st.partB)}h)`,
+      "--------------------------------",
+      `Basic Salary: ${fmtSar(calc.basic)} SAR`,
+      `Allowances: ${fmtSar(calc.allow)} SAR`,
+      `Gross Salary: ${fmtSar(calc.gross)} SAR`,
+      `OT Rate (${fmtHrs(calc.otMult)}x): ${fmtSar(calc.otRate)} SAR/h`,
+      `Overtime Pay (${fmtHrs(calc.otHrs)}h): +${fmtSar(calc.otPay)} SAR`,
+      calc.bonus > 0 ? `Bonus: +${fmtSar(calc.bonus)} SAR` : null,
+      `Absence Deduction (${fmtHrs(calc.absent)}d): -${fmtSar(calc.ded)} SAR`,
+      calc.gosiDed > 0 ? `GOSI (${fmtHrs(calc.gosiPct)}%): -${fmtSar(calc.gosiDed)} SAR` : null,
+      calc.otherDed > 0 ? `Other Deduction: -${fmtSar(calc.otherDed)} SAR` : null,
+      "--------------------------------",
+      `Net Salary: ${fmtSar(calc.net)} SAR`,
+      `PKR (@ ${fmtSar(calc.rate)}): ${fmtPkr(calc.netPkr)} PKR`
+    ].filter(Boolean).join("\n");
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Salary Slip — ${formatMonthLabel(selectedMonth)}`, text: lines });
+        return;
+      }
+    } catch (e) {}
+    try {
+      await navigator.clipboard.writeText(lines);
+      showToast("Salary slip copied!");
+    } catch (e) {
+      prompt("Copy your salary slip:", lines);
+    }
+  }
+
+  /* Converter */
+  function onConvRateChange() {
+    const val = parseFloat(document.getElementById("convRate").value);
+    if (!isNaN(val) && val > 0) {
+      appData.convRate = val;
+      persistData();
+      updateHome();
+      calculateSalary(true);
+      if (document.getElementById("convSar").value !== "") convertCurrency("sar");
+      else if (document.getElementById("convPkr").value !== "") convertCurrency("pkr");
+    }
+  }
+  function convertCurrency(source) {
+    const rate = parseFloat(document.getElementById("convRate").value);
+    const sarEl = document.getElementById("convSar");
+    const pkrEl = document.getElementById("convPkr");
+    const note = document.getElementById("convResultNote");
+    if (isNaN(rate) || rate <= 0) {
+      note.textContent = "Please enter an exchange rate greater than 0.";
+      return;
+    }
+    if (source === "sar") {
+      if (sarEl.value.trim() === "") { pkrEl.value = ""; note.textContent = "Enter an amount to convert instantly."; return; }
+      const v = parseFloat(sarEl.value);
+      if (isNaN(v)) return;
+      pkrEl.value = (v * rate).toFixed(2);
+      note.innerHTML = `<strong class="num">${fmtSar(v)} SAR</strong> = <strong class="num">${fmtPkr(v * rate)} PKR</strong> (@ ${fmtSar(rate)})`;
+    } else {
+      if (pkrEl.value.trim() === "") { sarEl.value = ""; note.textContent = "Enter an amount to convert instantly."; return; }
+      const v = parseFloat(pkrEl.value);
+      if (isNaN(v)) return;
+      sarEl.value = (v / rate).toFixed(2);
+      note.innerHTML = `<strong class="num">${fmtPkr(v)} PKR</strong> = <strong class="num">${fmtSar(v / rate)} SAR</strong> (@ ${fmtSar(rate)})`;
+    }
+  }
+  function swapConverter() {
+    const sarEl = document.getElementById("convSar");
+    const pkrEl = document.getElementById("convPkr");
+    const tmp = sarEl.value;
+    sarEl.value = pkrEl.value;
+    pkrEl.value = tmp;
+    convertCurrency("sar");
+  }
+  function setQuickSar(amount) {
+    document.getElementById("convSar").value = amount.toFixed(2);
+    convertCurrency("sar");
+  }
+  function setQuickNetSalary() {
+    const st = getCycleStats(selectedMonth);
+    const calc = calculateSalaryValues(
+      appData.basicSalary, appData.otherAllowance, st.absent, st.totalOt,
+      appData.convRate, appData.otMultiplier, appData.gosiPercent, appData.bonus, appData.otherDeduction
+    );
+    document.getElementById("convSar").value = calc.net.toFixed(2);
+    convertCurrency("sar");
+  }
+
+  /* Backup */
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `my-tools-pro-backup-${getCurrentMonthKey()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Backup JSON exported!");
+  }
+  function importBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        appData = normalizeImportedData(JSON.parse(reader.result));
+        persistData();
+        initUI();
+        showToast("Backup imported successfully!");
+      } catch (err) {
+        showToast("Invalid JSON backup file.", "error");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+  function resetAllData() {
+    if (!confirm("Reset all attendance & salary data in this browser?")) return;
+    appData = buildDefaultData();
+    persistData();
+    initUI();
+    showToast("All data reset.", "warning");
+  }
+
+  /* Init */
+  function initUI() {
+    applyTheme(localStorage.getItem(THEME_KEY) || "system");
+    populateMonths();
+    document.getElementById("convRate").value = appData.convRate || 74;
+    updateHome();
+    renderCalendar();
+    loadSalaryForMonth();
+  }
+  initUI();
+</script>
+</body>
+</html>
