@@ -40,8 +40,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -60,6 +62,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -85,6 +89,12 @@ import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.SalaryScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.AppTheme
+import com.example.ui.theme.GradientEndDark
+import com.example.ui.theme.GradientEndLight
+import com.example.ui.theme.GradientMidDark
+import com.example.ui.theme.GradientMidLight
+import com.example.ui.theme.GradientStartDark
+import com.example.ui.theme.GradientStartLight
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
@@ -113,7 +123,8 @@ fun MainApp(
     onSignedInFromGuest: () -> Unit,
     onSignedOut: () -> Unit
 ) {
-    val uid = if (isGuestMode) GuestPayrollRepository.GUEST_USER_ID else currentUser!!.uid
+    val uid = if (isGuestMode) GuestPayrollRepository.GUEST_USER_ID
+        else currentUser?.uid ?: GuestPayrollRepository.GUEST_USER_ID
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -168,17 +179,29 @@ fun MainApp(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.linearGradient(
+                    colors = if (isDarkTheme) {
+                        listOf(GradientStartDark, GradientMidDark, GradientEndDark)
+                    } else {
+                        listOf(GradientStartLight, GradientMidLight, GradientEndLight)
+                    }
+                )
+            )
+    ) {
         val useNavRail = maxWidth >= 680.dp
 
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                         titleContentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     title = {
@@ -241,7 +264,10 @@ fun MainApp(
             },
             bottomBar = {
                 if (!useNavRail) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        tonalElevation = 6.dp
+                    ) {
                         AppTab.entries.forEach { tab ->
                             val selected = currentTab == tab
                             NavigationBarItem(
@@ -254,6 +280,11 @@ fun MainApp(
                                     )
                                 },
                                 label = { Text(tab.label, maxLines = 1) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                ),
                                 modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
                             )
                         }
@@ -267,7 +298,7 @@ fun MainApp(
                     .padding(innerPadding)
             ) {
                 if (useNavRail) {
-                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)) {
                         AppTab.entries.forEach { tab ->
                             val selected = currentTab == tab
                             NavigationRailItem(
@@ -280,6 +311,11 @@ fun MainApp(
                                     )
                                 },
                                 label = { Text(tab.label, maxLines = 1) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                ),
                                 modifier = Modifier.testTag("rail_${tab.name.lowercase()}")
                             )
                         }

@@ -112,14 +112,14 @@ class PayrollRepository(
         var docPath = "users/$userId/profile/settings"
         return try {
             val uid = requireUserId(userId)
-            val safeBasic = basicSalary.coerceIn(0.0, 500_000.0)
-            val safeAllow = otherAllowance.coerceIn(0.0, 500_000.0)
+            val safeBasic = (if (basicSalary.isFinite()) basicSalary else 0.0).coerceIn(0.0, 500_000.0)
+            val safeAllow = (if (otherAllowance.isFinite()) otherAllowance else 0.0).coerceIn(0.0, 500_000.0)
             val safeRate = convRate.takeIf { it > 0.0 && it <= 10_000.0 }
                 ?: return Result.failure(IllegalArgumentException("Exchange rate must be between 0.01 and 10,000."))
-            val safeMult = otMultiplier.coerceIn(1.0, 3.0)
-            val safeGosi = gosiPercent.coerceIn(0.0, 30.0)
-            val safeOtherDed = otherDeduction.coerceIn(0.0, 500_000.0)
-            val safeBonus = bonus.coerceIn(0.0, 500_000.0)
+            val safeMult = (if (otMultiplier.isFinite()) otMultiplier else 0.0).coerceIn(1.0, 3.0)
+            val safeGosi = (if (gosiPercent.isFinite()) gosiPercent else 0.0).coerceIn(0.0, 30.0)
+            val safeOtherDed = (if (otherDeduction.isFinite()) otherDeduction else 0.0).coerceIn(0.0, 500_000.0)
+            val safeBonus = (if (bonus.isFinite()) bonus else 0.0).coerceIn(0.0, 500_000.0)
 
             val docRef = settingsDoc(uid)
             docPath = docRef.path
@@ -172,10 +172,10 @@ class PayrollRepository(
         var docPath = "users/$userId/attendance/$dateKey"
         return try {
             val uid = requireUserId(userId)
-            require(Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(dateKey)) {
-                "Invalid date key format."
+            require(SaudiPayrollCalculator.isValidDateKey(dateKey)) {
+                "Invalid calendar date."
             }
-            val safeOt = otHours.coerceIn(0.0, 24.0)
+            val safeOt = if (otHours.isFinite()) otHours.coerceIn(0.0, 24.0) else 0.0
             val safeNote = note.trim().take(160)
             val monthKey = dateKey.substring(0, 7)
             val day = dateKey.substring(8, 10).toIntOrNull()

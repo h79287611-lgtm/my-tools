@@ -88,7 +88,9 @@ fun SettingsScreen(
                 return@rememberLauncherForActivityResult
             }
             try {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
+                val stream = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Could not open the selected file for writing.")
+                stream.use { out ->
                     out.write(json.toByteArray(Charsets.UTF_8))
                 }
                 onShowMessage("Backup JSON exported successfully!", false)
@@ -105,7 +107,20 @@ fun SettingsScreen(
         if (uri != null) {
             try {
                 val content = context.contentResolver.openInputStream(uri)?.use { stream ->
-                    stream.bufferedReader(Charsets.UTF_8).readText()
+                    // Bounded read: a backup is small; refuse oversized files
+                    // instead of loading them fully into memory.
+                    val limit = 5 * 1024 * 1024
+                    val buffer = ByteArray(limit + 1)
+                    var total = 0
+                    while (total <= limit) {
+                        val read = stream.read(buffer, total, buffer.size - total)
+                        if (read < 0) break
+                        total += read
+                    }
+                    if (total > limit) {
+                        throw IllegalStateException("Backup file is too large (max 5 MB).")
+                    }
+                    String(buffer, 0, total, Charsets.UTF_8)
                 }
                 if (!content.isNullOrBlank()) {
                     onImportJson(content)
@@ -363,7 +378,13 @@ fun SettingsScreen(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Reset All Data?") },
             text = {
-                Text("This deletes all saved attendance records from your cloud account and resets base salary and rate to defaults (1050 / 350 / 74.0). You may want to export a JSON backup first.")
+                Text(
+                    if (isGuestMode) {
+                        "This deletes all attendance records saved on this device and resets base salary and rate to defaults (1050 / 350 / 74.0). You may want to export a JSON backup first."
+                    } else {
+                        "This deletes all saved attendance records from your cloud account and resets base salary and rate to defaults (1050 / 350 / 74.0). You may want to export a JSON backup first."
+                    }
+                )
             },
             confirmButton = {
                 Button(

@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Unified data source contract shared by Cloud (Firestore) and Guest (Local DataStore) modes.
@@ -71,7 +72,9 @@ object PayrollJsonCodec {
         root.put("gosiPercent", settings.gosiPercent)
         root.put("otherDeduction", settings.otherDeduction)
         root.put("bonus", settings.bonus)
-        val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
+        val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date())
         root.put("updatedAt", iso)
 
         // Grouped by monthKey for compatibility with legacy HTML v4 backups
@@ -99,47 +102,68 @@ object PayrollJsonCodec {
      */
     fun parseBackupJson(jsonContent: String, userId: String): ParsedBackup {
         val root = JSONObject(jsonContent)
-        val basic = root.optDouble("basicSalary", 1050.0).coerceIn(0.0, 500_000.0)
-        val allow = root.optDouble("otherAllowance", 350.0).coerceIn(0.0, 500_000.0)
-        val rate = root.optDouble("convRate", 74.0)
-            .let { if (it > 0.0 && it <= 10_000.0) it else 74.0 }
-        val mult = root.optDouble("otMultiplier", 1.5).coerceIn(1.0, 3.0)
-        val gosi = root.optDouble("gosiPercent", 0.0).coerceIn(0.0, 30.0)
-        val otherDed = root.optDouble("otherDeduction", 0.0).coerceIn(0.0, 500_000.0)
-        val bonus = root.optDouble("bonus", 0.0).coerceIn(0.0, 500_000.0)
+        // Accept both flat Android/HTML backups and backups with a nested settings object.
+        val settings = root.optJSONObject("settings") ?: root
 
-        val records = mutableListOf<AttendanceRecord>()
+        fun finiteSetting(key: String, fallback: Double, min: Double, max: Double): Double {
+            val value = settings.optDouble(key, fallback)
+            return if (value.isFinite()) value.coerceIn(min, max) else fallback
+        }
+
+        val basic = finiteSetting("basicSalary", 1050.0, 0.0, 500_000.0)
+        val allow = finiteSetting("otherAllowance", 350.0, 0.0, 500_000.0)
+        val rateValue = settings.optDouble("convRate", 74.0)
+        val rate = if (rateValue.isFinite() && rateValue > 0.0 && rateValue <= 10_000.0) rateValue else 74.0
+        val mult = finiteSetting("otMultiplier", 1.5, 1.0, 3.0)
+        val gosi = finiteSetting("gosiPercent", 0.0, 0.0, 30.0)
+        val otherDed = finiteSetting("otherDeduction", 0.0, 0.0, 500_000.0)
+        val bonus = finiteSetting("bonus", 0.0, 0.0, 500_000.0)
+
+        val recordsByDate = linkedMapOf<String, AttendanceRecord>()
+        fun addRecord(dateKey: String, entry: JSONObject) {
+            if (!SaudiPayrollCalculator.isValidDateKey(dateKey)) return
+            val status = AttendanceStatus.fromRaw(entry.optString("status", ""))
+            val rawOt = entry.optDouble("otHours", entry.optDouble("ot", 0.0))
+            val ot = if (rawOt.isFinite()) rawOt.coerceIn(0.0, 24.0) else 0.0
+            val note = entry.optString("note", "").trim().take(160)
+            if (status != AttendanceStatus.NONE || ot > 0.0 || note.isNotEmpty()) {
+                recordsByDate[dateKey] = AttendanceRecord(
+                    id = dateKey,
+                    userId = userId,
+                    dateKey = dateKey,
+                    monthKey = dateKey.substring(0, 7),
+                    day = dateKey.substring(8, 10).toInt(),
+                    status = status.raw,
+                    otHours = ot,
+                    note = note.ifEmpty { null }
+                )
+            }
+        }
+
+        // Grouped format: attendance -> yyyy-MM -> dd -> {status, ot}
         val attObj = root.optJSONObject("attendance") ?: JSONObject()
         val monthKeys = attObj.keys()
         while (monthKeys.hasNext()) {
             val monthKey = monthKeys.next()
-            if (!Regex("^[0-9]{4}-[0-9]{2}$").matches(monthKey)) continue
             val daysObj = attObj.optJSONObject(monthKey) ?: continue
             val dayKeys = daysObj.keys()
             while (dayKeys.hasNext()) {
                 val rawDay = dayKeys.next()
                 val dayInt = rawDay.toIntOrNull() ?: continue
-                if (dayInt !in 1..31) continue
-                val dayPadded = String.format(Locale.US, "%02d", dayInt)
-                val dateKey = "$monthKey-$dayPadded"
                 val entry = daysObj.optJSONObject(rawDay) ?: continue
-                val status = AttendanceStatus.fromRaw(entry.optString("status", ""))
-                val ot = entry.optDouble("otHours", entry.optDouble("ot", 0.0)).coerceIn(0.0, 24.0)
-                val note = entry.optString("note", "").trim().take(160)
-                if (status != AttendanceStatus.NONE || ot > 0.0 || note.isNotEmpty()) {
-                    records.add(
-                        AttendanceRecord(
-                            id = dateKey,
-                            userId = userId,
-                            dateKey = dateKey,
-                            monthKey = monthKey,
-                            day = dayInt,
-                            status = status.raw,
-                            otHours = ot,
-                            note = note.ifEmpty { null }
-                        )
-                    )
-                }
+                addRecord(
+                    "$monthKey-${String.format(Locale.US, "%02d", dayInt)}",
+                    entry
+                )
+            }
+        }
+
+        // Flat format used by some exports: records -> [{dateKey, status, otHours}]
+        val recordsArray = root.optJSONArray("records")
+        if (recordsArray != null) {
+            for (i in 0 until recordsArray.length()) {
+                val entry = recordsArray.optJSONObject(i) ?: continue
+                addRecord(entry.optString("dateKey", ""), entry)
             }
         }
 
@@ -151,7 +175,7 @@ object PayrollJsonCodec {
             gosiPercent = gosi,
             otherDeduction = otherDed,
             bonus = bonus,
-            records = records
+            records = recordsByDate.values.sortedBy { it.dateKey }
         )
     }
 }

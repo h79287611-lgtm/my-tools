@@ -160,11 +160,29 @@ object SaudiPayrollCalculator {
 
     fun parseMonthKey(monthKey: String): Pair<Int, Int> {
         val parts = monthKey.split("-")
-        val year = parts.getOrNull(0)?.toIntOrNull() ?: Calendar.getInstance().get(Calendar.YEAR)
-        val month = (parts.getOrNull(1)?.toIntOrNull() ?: (Calendar.getInstance().get(Calendar.MONTH) + 1))
-            .coerceIn(1, 12)
+        val now = Calendar.getInstance()
+        val parsedYear = parts.getOrNull(0)?.toIntOrNull()
+        val year = if (parsedYear != null && parsedYear in 1900..9999) parsedYear
+            else now.get(Calendar.YEAR)
+        val parsedMonth = parts.getOrNull(1)?.toIntOrNull()
+        val month = if (parsedMonth != null && parsedMonth in 1..12) parsedMonth
+            else now.get(Calendar.MONTH) + 1
         return year to month
     }
+
+    /** True only for a real calendar date in yyyy-MM-dd form (rejects e.g. 2026-02-31). */
+    fun isValidDateKey(dateKey: String): Boolean {
+        val parts = dateKey.split("-")
+        if (parts.size != 3) return false
+        val year = parts[0].toIntOrNull() ?: return false
+        val month = parts[1].toIntOrNull() ?: return false
+        val day = parts[2].toIntOrNull() ?: return false
+        if (year !in 1900..9999 || month !in 1..12) return false
+        return day in 1..daysInMonth(formatMonthKey(year, month))
+    }
+
+    private fun finiteOr(value: Double, fallback: Double): Double =
+        if (value.isFinite()) value else fallback
 
     fun shiftMonthKey(monthKey: String, offsetMonths: Int): String {
         val (year, month) = parseMonthKey(monthKey)
@@ -251,7 +269,7 @@ object SaudiPayrollCalculator {
             }
             // Part A: 16th to end of selected month M
             if (day >= 16 && rec.otHours > 0.0) {
-                partAOt += rec.otHours
+                partAOt += rec.otHours.coerceAtMost(24.0)
             }
         }
 
@@ -261,7 +279,7 @@ object SaudiPayrollCalculator {
             val dateKey = formatDateKey(nextYear, nextMonth, day)
             val rec = recordsByDateKey[dateKey] ?: continue
             if (rec.otHours > 0.0) {
-                partBOt += rec.otHours
+                partBOt += rec.otHours.coerceAtMost(24.0)
             }
         }
 
@@ -305,15 +323,15 @@ object SaudiPayrollCalculator {
         bonus: Double = 0.0,
         otherDeduction: Double = 0.0
     ): SalaryBreakdown {
-        val safeBasic = max(0.0, basicSalary)
-        val safeAllow = max(0.0, otherAllowance)
-        val safeAbsent = max(0.0, absentDays)
-        val safeOt = max(0.0, otHours)
-        val safeRate = if (convRate > 0.0) convRate else 74.0
-        val safeMult = otMultiplier.coerceIn(1.0, 3.0)
-        val safeGosiPct = gosiPercent.coerceIn(0.0, 30.0)
-        val safeBonus = max(0.0, bonus)
-        val safeOtherDed = max(0.0, otherDeduction)
+        val safeBasic = max(0.0, finiteOr(basicSalary, 0.0))
+        val safeAllow = max(0.0, finiteOr(otherAllowance, 0.0))
+        val safeAbsent = max(0.0, finiteOr(absentDays, 0.0))
+        val safeOt = max(0.0, finiteOr(otHours, 0.0))
+        val safeRate = if (convRate.isFinite() && convRate > 0.0) convRate else 74.0
+        val safeMult = finiteOr(otMultiplier, 1.5).coerceIn(1.0, 3.0)
+        val safeGosiPct = finiteOr(gosiPercent, 0.0).coerceIn(0.0, 30.0)
+        val safeBonus = max(0.0, finiteOr(bonus, 0.0))
+        val safeOtherDed = max(0.0, finiteOr(otherDeduction, 0.0))
 
         val gross = safeBasic + safeAllow
         val otHourlyRate = (safeBasic / 30.0 / 8.0) * safeMult
@@ -350,8 +368,8 @@ object SaudiPayrollCalculator {
         yearsOfService: Double,
         exitType: EsbExitType
     ): EndOfServiceEstimate {
-        val wage = max(0.0, monthlyGrossWage)
-        val years = max(0.0, yearsOfService)
+        val wage = max(0.0, finiteOr(monthlyGrossWage, 0.0))
+        val years = max(0.0, finiteOr(yearsOfService, 0.0))
         val firstFive = minOf(years, 5.0)
         val beyondFive = max(0.0, years - 5.0)
         val fullBenefit = (firstFive * wage * 0.5) + (beyondFive * wage)
@@ -377,14 +395,16 @@ object SaudiPayrollCalculator {
     }
 
     fun formatSar(value: Double, decimals: Int = 2): String =
-        String.format(Locale.US, "%,.${decimals}f", value)
+        String.format(Locale.US, "%,.${decimals.coerceIn(0, 6)}f", finiteOr(value, 0.0))
 
     fun formatPkr(value: Double): String =
-        String.format(Locale.US, "%,.0f", value)
+        String.format(Locale.US, "%,.0f", finiteOr(value, 0.0))
 
-    fun formatHours(value: Double): String =
-        if (value % 1.0 == 0.0) value.toInt().toString()
-        else String.format(Locale.US, "%.1f", value)
+    fun formatHours(value: Double): String {
+        val safe = finiteOr(value, 0.0)
+        return if (safe % 1.0 == 0.0) safe.toLong().toString()
+        else String.format(Locale.US, "%.1f", safe)
+    }
 
     fun buildSalarySlipText(
         monthKey: String,

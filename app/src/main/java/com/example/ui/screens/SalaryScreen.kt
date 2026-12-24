@@ -95,10 +95,12 @@ fun SalaryScreen(
 
     // Calendar-synced by default; user can temporarily test "what-if" numbers
     var isManualOverride by remember(state.selectedMonthKey) { mutableStateOf(false) }
-    var absentText by remember(state.selectedMonthKey, stats.absentDays) {
+    // Keyed by month only: keying by the stats values would silently discard a
+    // manual what-if edit whenever the underlying calendar data changed.
+    var absentText by remember(state.selectedMonthKey) {
         mutableStateOf(stats.absentDays.toString())
     }
-    var otText by remember(state.selectedMonthKey, stats.totalOtHours) {
+    var otText by remember(state.selectedMonthKey) {
         mutableStateOf(SaudiPayrollCalculator.formatHours(stats.totalOtHours))
     }
 
@@ -476,9 +478,17 @@ fun SalaryScreen(
 
                     OutlinedButton(
                         onClick = {
+                            // Keep the shared slip consistent with the previewed
+                            // (possibly what-if) absent/OT numbers on screen.
+                            val slipStats = if (isManualOverride) {
+                                stats.copy(
+                                    absentDays = liveBreakdown.absentDays.toInt(),
+                                    totalOtHours = liveBreakdown.otHours
+                                )
+                            } else stats
                             val slipText = SaudiPayrollCalculator.buildSalarySlipText(
                                 monthKey = state.selectedMonthKey,
-                                stats = stats,
+                                stats = slipStats,
                                 breakdown = liveBreakdown
                             )
                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -573,7 +583,7 @@ fun SalaryScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         SlipRow("Gross Wage Used", "${SaudiPayrollCalculator.formatSar(esbEstimate.wageUsed)} SAR")
-                                        SlipRow("Share Applied", "${(esbEstimate.ratioApplied * 100).toInt()}%")
+                                        SlipRow("Share Applied", "${kotlin.math.round(esbEstimate.ratioApplied * 100).toInt()}%")
                                         SlipRow(
                                             "Estimated ESB",
                                             "${SaudiPayrollCalculator.formatSar(esbEstimate.payableAmount)} SAR",

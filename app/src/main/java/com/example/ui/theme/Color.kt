@@ -3,7 +3,7 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Saudi Emerald Teal & Midnight Slate Fintech Palette
-val TealPrimary = Color(0xFF0F766E)
+val TealPrimary = Color(0xFF0B7A6B)
 val TealBright = Color(0xFF14B8A6)
 val TealLightContainer = Color(0xFFCCFBF1)
 val TealOnLightContainer = Color(0xFF115E59)
@@ -15,9 +15,9 @@ val SlateCardDark = Color(0xFF1E293B)
 val SlateBorderDark = Color(0xFF334155)
 val SlateMutedDark = Color(0xFF94A3B8)
 
-val SlateBgLight = Color(0xFFF3F6F8)
+val SlateBgLight = Color(0xFFEDF5F2)
 val SlateCardLight = Color(0xFFFFFFFF)
-val SlateBorderLight = Color(0xFFE2E8F0)
+val SlateBorderLight = Color(0xFFD9E6E0)
 val SlateMutedLight = Color(0xFF64748B)
 val SlateTextLight = Color(0xFF0F172A)
 
@@ -46,3 +46,11 @@ val IndigoBgLight = Color(0xFFE0E7FF)
 val IndigoTextLight = Color(0xFF3730A3)
 val IndigoBgDark = Color(0xFF312E81)
 val IndigoTextDark = Color(0xFFA5B4FC)
+
+// Decorative gradient stops used behind the app scaffold and hero surfaces
+val GradientStartLight = Color(0xFFD9F2E7)
+val GradientMidLight = Color(0xFFEDF5F2)
+val GradientEndLight = Color(0xFFFFF4DE)
+val GradientStartDark = Color(0xFF0A2E2A)
+val GradientMidDark = Color(0xFF111827)
+val GradientEndDark = Color(0xFF1B1A2E)

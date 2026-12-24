@@ -52,6 +52,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +96,14 @@ fun AttendanceScreen(
     val curMonthShort = remember(monthKey) { SaudiPayrollCalculator.shortMonthName(monthKey) }
 
     var editingDay by remember { mutableStateOf<Int?>(null) }
+    val todayDateKey = remember {
+        val now = java.util.Calendar.getInstance()
+        SaudiPayrollCalculator.formatDateKey(
+            now.get(java.util.Calendar.YEAR),
+            now.get(java.util.Calendar.MONTH) + 1,
+            now.get(java.util.Calendar.DAY_OF_MONTH)
+        )
+    }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -196,6 +208,7 @@ fun AttendanceScreen(
                                         CalendarDayCell(
                                             day = day,
                                             record = record,
+                                            isToday = dateKey == todayDateKey,
                                             isFriday = col == 5,
                                             isCurrentMonthOtCycle = isCurrentCycleOt,
                                             onClick = { editingDay = day },
@@ -345,6 +358,7 @@ fun AttendanceScreen(
 private fun CalendarDayCell(
     day: Int,
     record: AttendanceRecord?,
+    isToday: Boolean,
     isFriday: Boolean,
     isCurrentMonthOtCycle: Boolean,
     onClick: () -> Unit,
@@ -361,7 +375,9 @@ private fun CalendarDayCell(
         AttendanceStatus.NONE -> MaterialTheme.colorScheme.surfaceContainerLow
     }
 
-    val borderColor = when (status) {
+    val borderColor = if (isToday) {
+        MaterialTheme.colorScheme.primary
+    } else when (status) {
         AttendanceStatus.PRESENT -> semantic.success.copy(alpha = 0.55f)
         AttendanceStatus.ABSENT -> MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
         AttendanceStatus.LEAVE -> semantic.leave.copy(alpha = 0.55f)
@@ -378,11 +394,27 @@ private fun CalendarDayCell(
     Surface(
         modifier = modifier
             .aspectRatio(0.84f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .semantics {
+                role = Role.Button
+                contentDescription = buildString {
+                    append("Day $day")
+                    if (isToday) append(", today")
+                    append(
+                        when (status) {
+                            AttendanceStatus.PRESENT -> ", present"
+                            AttendanceStatus.ABSENT -> ", absent"
+                            AttendanceStatus.LEAVE -> ", leave"
+                            AttendanceStatus.NONE -> ", not marked"
+                        }
+                    )
+                    if (ot > 0.0) append(", ${SaudiPayrollCalculator.formatHours(ot)} hours overtime")
+                }
+            }
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = bgColor,
-        border = BorderStroke(1.dp, borderColor)
+        border = BorderStroke(if (isToday) 2.dp else 1.dp, borderColor)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -510,13 +542,7 @@ private fun DayEditBottomSheet(
                     val selected = selectedStatus == st
                     FilterChip(
                         selected = selected,
-                        onClick = {
-                            selectedStatus = st
-                            if (st == AttendanceStatus.NONE) {
-                                otText = ""
-                                noteText = ""
-                            }
-                        },
+                        onClick = { selectedStatus = st },
                         label = { Text(st.label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -612,9 +638,15 @@ private fun DayEditBottomSheet(
                     .testTag("day_note_input")
             )
 
-            if (errorText != null) {
+            val liveOtError = when {
+                otText.isNotBlank() && otText.toDoubleOrNull() == null ->
+                    "Enter overtime as a number, e.g. 2.5"
+                parsedOt > 24.0 -> "Overtime must be between 0 and 24 hours."
+                else -> errorText
+            }
+            if (liveOtError != null) {
                 Text(
-                    text = errorText.orEmpty(),
+                    text = liveOtError,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -636,11 +668,20 @@ private fun DayEditBottomSheet(
                 Button(
                     onClick = {
                         val finalOt = otText.toDoubleOrNull() ?: 0.0
+                        if (otText.isNotBlank() && otText.toDoubleOrNull() == null) {
+                            errorText = "Enter overtime as a number, e.g. 2.5"
+                            return@Button
+                        }
                         if (finalOt < 0.0 || finalOt > 24.0) {
                             errorText = "Overtime must be between 0 and 24 hours."
                             return@Button
                         }
-                        onSave(selectedStatus, finalOt, noteText)
+                        if (selectedStatus == AttendanceStatus.NONE) {
+                            // "Clear" removes the whole day entry on save.
+                            onSave(selectedStatus, 0.0, "")
+                        } else {
+                            onSave(selectedStatus, finalOt, noteText.trim())
+                        }
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier

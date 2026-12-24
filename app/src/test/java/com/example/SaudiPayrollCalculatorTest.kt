@@ -66,6 +66,39 @@ class SaudiPayrollCalculatorTest {
     }
 
     @Test
+    fun invalidInputsNeverProduceNaNResults() {
+        val b = SaudiPayrollCalculator.calculateSalary(
+            basicSalary = Double.NaN,
+            otherAllowance = Double.POSITIVE_INFINITY,
+            absentDays = Double.NaN,
+            otHours = Double.POSITIVE_INFINITY,
+            convRate = Double.NaN,
+            otMultiplier = Double.NaN,
+            gosiPercent = Double.NaN,
+            bonus = Double.NaN,
+            otherDeduction = Double.NaN
+        )
+        assertEquals(0.0, b.netSalarySar, 0.001)
+        assertEquals(74.0, b.convRate, 0.001)
+        assertEquals(1.5, b.otMultiplier, 0.001)
+
+        val esb = SaudiPayrollCalculator.calculateEndOfService(
+            Double.NaN, Double.POSITIVE_INFINITY, EsbExitType.TERMINATION
+        )
+        assertEquals(0.0, esb.payableAmount, 0.001)
+    }
+
+    @Test
+    fun dateKeyValidationRejectsImpossibleDates() {
+        assertEquals(true, SaudiPayrollCalculator.isValidDateKey("2026-02-28"))
+        assertEquals(true, SaudiPayrollCalculator.isValidDateKey("2028-02-29"))
+        assertEquals(false, SaudiPayrollCalculator.isValidDateKey("2026-02-29"))
+        assertEquals(false, SaudiPayrollCalculator.isValidDateKey("2026-02-31"))
+        assertEquals(false, SaudiPayrollCalculator.isValidDateKey("2026-13-01"))
+        assertEquals(false, SaudiPayrollCalculator.isValidDateKey("not-a-date"))
+    }
+
+    @Test
     fun endOfServiceCalculationsMatchArticles84And85() {
         val term = SaudiPayrollCalculator.calculateEndOfService(3000.0, 6.0, EsbExitType.TERMINATION)
         // 5 * 1500 + 1 * 3000 = 10500

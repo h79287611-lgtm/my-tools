@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -94,15 +95,31 @@ fun DashboardScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(28.dp))
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(semantic.heroStart, semantic.heroEnd)
                             )
                         )
-                        .padding(20.dp)
                 ) {
-                    Column {
+                    // Decorative soft orbs for depth (purely visual)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 46.dp, y = (-58).dp)
+                            .size(168.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f))
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = (-38).dp, y = 52.dp)
+                            .size(128.dp)
+                            .clip(CircleShape)
+                            .background(semantic.heroAccent.copy(alpha = 0.16f))
+                    )
+                    Column(modifier = Modifier.padding(22.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -373,17 +390,23 @@ private fun HeroMiniStat(
     value: String,
     valueColor: Color = Color.White
 ) {
-    Column {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.72f)
-        )
-        Text(
-            text = value,
-            style = MonoValue,
-            color = valueColor
-        )
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White.copy(alpha = 0.10f)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.72f)
+            )
+            Text(
+                text = value,
+                style = MonoValue,
+                color = valueColor,
+                maxLines = 1
+            )
+        }
     }
 }
 

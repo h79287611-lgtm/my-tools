@@ -44,13 +44,13 @@ class GuestPayrollRepository(context: Context) : PayrollDataSource {
         val safeRate = convRate.takeIf { it > 0.0 && it <= 10_000.0 }
             ?: return Result.failure(IllegalArgumentException("Exchange rate must be between 0.01 and 10,000."))
         val json = JSONObject().apply {
-            put("basicSalary", basicSalary.coerceIn(0.0, 500_000.0))
-            put("otherAllowance", otherAllowance.coerceIn(0.0, 500_000.0))
+            put("basicSalary", (if (basicSalary.isFinite()) basicSalary else 0.0).coerceIn(0.0, 500_000.0))
+            put("otherAllowance", (if (otherAllowance.isFinite()) otherAllowance else 0.0).coerceIn(0.0, 500_000.0))
             put("convRate", safeRate)
-            put("otMultiplier", otMultiplier.coerceIn(1.0, 3.0))
-            put("gosiPercent", gosiPercent.coerceIn(0.0, 30.0))
-            put("otherDeduction", otherDeduction.coerceIn(0.0, 500_000.0))
-            put("bonus", bonus.coerceIn(0.0, 500_000.0))
+            put("otMultiplier", (if (otMultiplier.isFinite()) otMultiplier else 0.0).coerceIn(1.0, 3.0))
+            put("gosiPercent", (if (gosiPercent.isFinite()) gosiPercent else 0.0).coerceIn(0.0, 30.0))
+            put("otherDeduction", (if (otherDeduction.isFinite()) otherDeduction else 0.0).coerceIn(0.0, 500_000.0))
+            put("bonus", (if (bonus.isFinite()) bonus else 0.0).coerceIn(0.0, 500_000.0))
         }.toString()
         appContext.guestDataStore.edit { prefs ->
             prefs[settingsJsonKey] = json
@@ -69,10 +69,10 @@ class GuestPayrollRepository(context: Context) : PayrollDataSource {
         otHours: Double,
         note: String
     ): Result<Unit> = try {
-        require(Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(dateKey)) {
-            "Invalid date key format."
+        require(SaudiPayrollCalculator.isValidDateKey(dateKey)) {
+            "Invalid calendar date."
         }
-        val safeOt = otHours.coerceIn(0.0, 24.0)
+        val safeOt = if (otHours.isFinite()) otHours.coerceIn(0.0, 24.0) else 0.0
         val safeNote = note.trim().take(160)
         val monthKey = dateKey.substring(0, 7)
         val day = dateKey.substring(8, 10).toIntOrNull()
@@ -165,15 +165,19 @@ class GuestPayrollRepository(context: Context) : PayrollDataSource {
         if (raw.isNullOrBlank()) return SalarySettings(userId = userId)
         return try {
             val obj = JSONObject(raw)
+            fun safe(key: String, fallback: Double, min: Double, max: Double): Double {
+                val value = obj.optDouble(key, fallback)
+                return if (value.isFinite()) value.coerceIn(min, max) else fallback
+            }
             SalarySettings(
                 userId = userId,
-                basicSalary = obj.optDouble("basicSalary", 1050.0),
-                otherAllowance = obj.optDouble("otherAllowance", 350.0),
-                convRate = obj.optDouble("convRate", 74.0).let { if (it > 0.0) it else 74.0 },
-                otMultiplier = obj.optDouble("otMultiplier", 1.5).coerceIn(1.0, 3.0),
-                gosiPercent = obj.optDouble("gosiPercent", 0.0).coerceIn(0.0, 30.0),
-                otherDeduction = obj.optDouble("otherDeduction", 0.0).coerceAtLeast(0.0),
-                bonus = obj.optDouble("bonus", 0.0).coerceAtLeast(0.0)
+                basicSalary = safe("basicSalary", 1050.0, 0.0, 500_000.0),
+                otherAllowance = safe("otherAllowance", 350.0, 0.0, 500_000.0),
+                convRate = safe("convRate", 74.0, 0.01, 10_000.0),
+                otMultiplier = safe("otMultiplier", 1.5, 1.0, 3.0),
+                gosiPercent = safe("gosiPercent", 0.0, 0.0, 30.0),
+                otherDeduction = safe("otherDeduction", 0.0, 0.0, 500_000.0),
+                bonus = safe("bonus", 0.0, 0.0, 500_000.0)
             )
         } catch (_: Exception) {
             SalarySettings(userId = userId)
@@ -188,12 +192,14 @@ class GuestPayrollRepository(context: Context) : PayrollDataSource {
             val keys = root.keys()
             while (keys.hasNext()) {
                 val dateKey = keys.next()
+                if (!SaudiPayrollCalculator.isValidDateKey(dateKey)) continue
                 val obj = root.optJSONObject(dateKey) ?: continue
-                val monthKey = obj.optString("monthKey", dateKey.take(7))
-                val day = obj.optInt("day", dateKey.takeLast(2).toIntOrNull() ?: 1)
-                val status = obj.optString("status", "")
-                val ot = obj.optDouble("otHours", 0.0).coerceIn(0.0, 24.0)
-                val note = obj.optString("note", "").takeIf { it.isNotBlank() }
+                val monthKey = dateKey.substring(0, 7)
+                val day = dateKey.substring(8, 10).toInt()
+                val status = AttendanceStatus.fromRaw(obj.optString("status", "")).raw
+                val rawOt = obj.optDouble("otHours", 0.0)
+                val ot = if (rawOt.isFinite()) rawOt.coerceIn(0.0, 24.0) else 0.0
+                val note = obj.optString("note", "").trim().take(160).takeIf { it.isNotBlank() }
                 result[dateKey] = AttendanceRecord(
                     id = dateKey,
                     userId = userId,

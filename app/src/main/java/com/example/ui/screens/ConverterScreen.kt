@@ -64,9 +64,18 @@ fun ConverterScreen(
             else String.format(Locale.US, "%.2f", savedRate)
         )
     }
-    var sarText by remember { mutableStateOf(String.format(Locale.US, "%.2f", netSalary)) }
-    var pkrText by remember {
+    var sarText by remember(netSalary) {
+        mutableStateOf(String.format(Locale.US, "%.2f", netSalary))
+    }
+    var pkrText by remember(netSalary, savedRate) {
         mutableStateOf(String.format(Locale.US, "%.2f", netSalary * savedRate))
+    }
+    val parsedRate = rateText.toDoubleOrNull()
+    val rateError = when {
+        rateText.isBlank() -> "Enter an exchange rate"
+        parsedRate == null || parsedRate <= 0.0 -> "Rate must be greater than 0"
+        parsedRate > 10_000.0 -> "Rate must be 10,000 or less"
+        else -> null
     }
 
     val activeRate = rateText.toDoubleOrNull()?.takeIf { it > 0.0 } ?: savedRate
@@ -124,6 +133,10 @@ fun ConverterScreen(
                                 }
                             },
                             label = { Text("1 SAR in PKR") },
+                            isError = rateError != null,
+                            supportingText = {
+                                if (rateError != null) Text(rateError)
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier
@@ -133,8 +146,9 @@ fun ConverterScreen(
                         Button(
                             onClick = {
                                 val r = rateText.toDoubleOrNull()
-                                if (r != null) onSaveRate(r)
+                                if (r != null && rateError == null) onSaveRate(r)
                             },
+                            enabled = rateError == null,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .height(54.dp)
